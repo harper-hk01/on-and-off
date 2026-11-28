@@ -116,7 +116,7 @@ public class CommandDispatcher {
 			// RoomService
 			case ROOM_OPEN: {
 				RoomOpenRequest req = (RoomOpenRequest) msg.getData();
-				RoomInfo info = roomService.openRoom(me, req);
+				RoomInfo info = roomService.openDirectRoom(me, req);
 				handler.send(Command.ROOM_INFO, info);
 				break;
 			}

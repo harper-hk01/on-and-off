@@ -48,7 +48,7 @@ public class RoomService {
 	}
 
 	// 친구와의 1:1 채팅방 열기 (ROOM_OPEN)
-	public RoomInfo openRoom(long me, RoomOpenRequest req) {
+	public RoomInfo openDirectRoom(long me, RoomOpenRequest req) {
 		Long friendId = userDAO.findUserId(req.getLoginId());
 
 		if (friendId == null) {
@@ -67,7 +67,9 @@ public class RoomService {
 
 	// 기존 채팅방 입장 (ROOM_ENTER)
 	public RoomInfo enterRoom(long me, RoomEnterRequest req) {
-		ChatRoomDTO room = getRoomForMember(req.getRoomId(), me);
+		long roomId = req.getRoomId();
+		validateRoomMember(roomId, me);
+		ChatRoomDTO room = getRoomOrThrow(roomId);
 		return buildRoomInfo(room);
 	}
 
@@ -84,9 +86,9 @@ public class RoomService {
 			throw new ServiceException("채팅방 이름이 너무 깁니다.");
 		}
 
-		Set<Long> memberIds = new LinkedHashSet<>();
+		Set<Long> memberUserIds = new LinkedHashSet<>();
 		List<String> invitedLoginIds = new ArrayList<>();
-		memberIds.add(me);
+		memberUserIds.add(me);
 
 		if (req.getMemberIds() != null) {
 			for (String loginId : req.getMemberIds()) {
@@ -95,7 +97,7 @@ public class RoomService {
 					throw new ServiceException("초대할 사용자를 찾을 수 없습니다.");
 				}
 
-				if (!memberIds.add(userId)) {
+				if (!memberUserIds.add(userId)) {
 					continue;
 				}
 
@@ -111,7 +113,7 @@ public class RoomService {
 			throw new ServiceException("초대할 사람을 선택해 주세요.");
 		}
 
-		long roomId = roomDAO.createRoom(RoomType.WORK, roomName, new ArrayList<>(memberIds));
+		long roomId = roomDAO.createRoom(RoomType.WORK, roomName, new ArrayList<>(memberUserIds));
 		ChatRoomDTO room = getRoomOrThrow(roomId);
 
 		registry.sendToAll(invitedLoginIds, Command.ROOM_INVITED, room);
@@ -128,7 +130,7 @@ public class RoomService {
 		long roomId = req.getRoomId();
 		long messageId = req.getLastReadMessageId();
 
-		requireMember(roomId, me);
+		validateRoomMember(roomId, me);
 
 		if (!messageDAO.existsInRoom(messageId, roomId)) {
 			throw new ServiceException("이 채팅방의 메시지를 찾을 수 없습니다.");
@@ -142,7 +144,8 @@ public class RoomService {
 	public void setNotice(long me, NoticeSetRequest req) {
 		long roomId = req.getRoomId();
 
-		ChatRoomDTO room = getRoomForMember(roomId, me);
+		validateRoomMember(roomId, me);
+		ChatRoomDTO room = getRoomOrThrow(roomId);
 
 		if (room.getRoomType() != RoomType.WORK) {
 			throw new ServiceException("공지는 업무방에서만 설정할 수 있습니다.");
@@ -187,7 +190,8 @@ public class RoomService {
 			}
 		}
 
-		ChatRoomDTO room = getRoomForMember(roomId, me);
+		validateRoomMember(roomId, me);
+		ChatRoomDTO room = getRoomOrThrow(roomId);
 
 		if (created) {
 			UserDTO friend = userDAO.findById(friendId);
@@ -212,7 +216,7 @@ public class RoomService {
 		return new RoomInfo(room, meeting, messages);
 	}
 
-	private void requireMember(long roomId, long userId) {
+	private void validateRoomMember(long roomId, long userId) {
 		if (!roomDAO.isMember(roomId, userId)) {
 			throw new ServiceException("채팅방에 접근할 권한이 없습니다.");
 		}
@@ -227,8 +231,4 @@ public class RoomService {
 		return room;
 	}
 
-	private ChatRoomDTO getRoomForMember(long roomId, long userId) {
-		requireMember(roomId, userId);
-		return getRoomOrThrow(roomId);
-	}
 }
