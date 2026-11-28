@@ -100,8 +100,7 @@ public class ChatController implements ServerListener {
 	private void handle(Message msg) {
 
 		switch (msg.getType()) {
-
-		// 성공했을 때는 화면 변화 없는 것만 팝업 표현하고, 실패는 다 팝업 표시
+		
 		// ===== 회원 =====
 		case ID_CHECK_RESULT: {
 			IdCheckResult result = (IdCheckResult) msg.getData();
