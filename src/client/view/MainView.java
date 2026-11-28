@@ -175,6 +175,7 @@ public class MainView extends JFrame implements ActionListener {
 		checkRow.add(checkButton, BorderLayout.EAST);
 		checkButton.setActionCommand("checkId");
 		checkButton.addActionListener(this);
+		;
 
 		// 필드에 있는 중복 검사 버튼
 		joinForm.add(new JLabel("비밀번호"));
@@ -183,7 +184,6 @@ public class MainView extends JFrame implements ActionListener {
 		joinForm.add(nextButton);
 		nextButton.setActionCommand("showNickname");
 		nextButton.addActionListener(this);
-		nextButton.setEnabled(false);
 		joinIdDocumentListener();
 
 		JButton backToLogin = new JButton("로그인으로");
@@ -508,7 +508,7 @@ public class MainView extends JFrame implements ActionListener {
 			}
 
 			if (!isIdChecked()) {
-				showMessage("아이디 중복확인을 해 주세요.");
+				showMessage("아이디 중복확인을 해야 다음 단계로 이동할 수 있습니다.");
 				return;
 			}
 
@@ -713,7 +713,7 @@ public class MainView extends JFrame implements ActionListener {
 		});
 	}
 
-	//아이디 중복 검사 
+	// 아이디 중복 검사
 	private void joinIdDocumentListener() {
 		joinId.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
@@ -893,7 +893,6 @@ public class MainView extends JFrame implements ActionListener {
 	private void resetIdCheck() {
 		checkingId = null;
 		checkedId = null;
-		nextButton.setEnabled(false);
 	}
 
 	private boolean isIdChecked() {
@@ -926,7 +925,6 @@ public class MainView extends JFrame implements ActionListener {
 		}
 		checkingId = null;
 
-		nextButton.setEnabled(success);
 		showMessage(message);
 	}
 }
