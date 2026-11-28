@@ -59,7 +59,7 @@ public class MeetingService {
 	public void startMeeting(long me, MeetingStartRequest req) {
 		long roomId = req.getRoomId();
 
-		List<String> memberLoginIds = collectMemberLoginIds(roomId, me);
+		List<String> memberLoginIds = getMemberLoginIds(roomId, me);
 		String requesterLoginId = getLoginId(me);
 
 		synchronized (this) {
@@ -85,7 +85,7 @@ public class MeetingService {
 	public void endMeeting(long me, MeetingEndRequest req) {
 		long roomId = req.getRoomId();
 
-		List<String> memberLoginIds = collectMemberLoginIds(roomId, me);
+		List<String> memberLoginIds = getMemberLoginIds(roomId, me);
 		String requesterLoginId = getLoginId(me);
 
 		synchronized (this) {
@@ -126,13 +126,13 @@ public class MeetingService {
 		scheduler.scheduleWithFixedDelay(new Runnable() {
 			@Override
 			public void run() {
-				checkSilence();
+				nudgeSilentMember();
 			}
 		}, CHECK_INTERVAL_MS, CHECK_INTERVAL_MS, TimeUnit.MILLISECONDS);
 	}
 
 	// 마지막 발언 또는 독려 이후 기준 시간(10분)이 지난 온라인 참여자에게 알린다.
-	private synchronized void checkSilence() {
+	private synchronized void nudgeSilentMember() {
 		long now = System.currentTimeMillis();
 
 		for (Map.Entry<Long, Map<String, Long>> room : nudgeBaseTimes.entrySet()) {
@@ -171,14 +171,14 @@ public class MeetingService {
 	}
 
 	// 채팅방 참여자들의 LoginId 모은다
-	private List<String> collectMemberLoginIds(long roomId, long userId) {
+	private List<String> getMemberLoginIds(long roomId, long userId) {
 		ChatRoomDTO room = requireWorkRoomMember(roomId, userId);
-		List<String> recipients = new ArrayList<>();
+		List<String> memberLoginIds = new ArrayList<>();
 
 		for (UserDTO member : room.getMembers()) {
-			recipients.add(member.getLoginId());
+			memberLoginIds.add(member.getLoginId());
 		}
-		return recipients;
+		return memberLoginIds;
 	}
 
 	private String getLoginId(long userId) {
