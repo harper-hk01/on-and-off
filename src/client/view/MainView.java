@@ -212,7 +212,7 @@ public class MainView extends JFrame implements ActionListener {
 
 		JButton backToJoin = new JButton("이전");
 		nicknameForm.add(backToJoin);
-		backToJoin.setActionCommand("showJoin");
+		backToJoin.setActionCommand("backToJoin");
 		backToJoin.addActionListener(this);
 	}
 
@@ -466,6 +466,10 @@ public class MainView extends JFrame implements ActionListener {
 		// 회원가입 페이지 표시
 		case "showJoin":
 			showJoin();
+			break;
+
+		case "backToJoin":
+			cards.show(pages, "join");
 			break;
 
 		// 메인화면 페이지 표시
