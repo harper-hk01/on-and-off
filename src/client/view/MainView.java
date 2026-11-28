@@ -825,7 +825,7 @@ public class MainView extends JFrame implements ActionListener {
 		return null;
 	}
 
-	// 방 이름 설정
+	// 방 이름 설정 
 	static String roomTitle(ChatRoomDTO room, UserDTO other) {
 		if (other != null) {
 			return other.getNickname();
