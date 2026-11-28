@@ -130,7 +130,7 @@ public class FriendService {
 		UserDTO myInfo = getUserOrThrow(me);
 		notifyFriends(me, Command.PROFILE_NOTI, myInfo);
 
-		return new ProfileUpdateResult(true, null);
+		return new ProfileUpdateResult(true, "프로필을 변경하였습니다");
 	}
 
 	// ---------------- 도우미 ----------------
