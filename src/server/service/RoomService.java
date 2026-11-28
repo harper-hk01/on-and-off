@@ -208,7 +208,7 @@ public class RoomService {
 		}
 
 		List<MessageDTO> messages = messageDAO.findRecent(roomId, Protocol.HISTORY_LIMIT);
-		boolean meeting = room.getRoomType() == RoomType.WORK && meetingService.isMeeting(roomId);
+		boolean meeting = room.getRoomType() == RoomType.WORK && meetingService.isMeetingActive(roomId);
 		return new RoomInfo(room, meeting, messages);
 	}
 
