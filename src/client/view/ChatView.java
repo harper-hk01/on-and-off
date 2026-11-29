@@ -170,7 +170,6 @@ public class ChatView extends JFrame implements ActionListener {
 		unpinButton.addActionListener(this);
 	}
 
-	// 생성자, 인자로 방 정보/컨트롤러/모델
 	public ChatView(long roomId, ChatController controller, ChatModel model) {
 		initializeUI();
 		this.roomId = roomId;

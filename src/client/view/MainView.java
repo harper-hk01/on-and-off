@@ -409,12 +409,10 @@ public class MainView extends JFrame implements ActionListener {
 		return row;
 	}
 
-	// 생성자. 인자로 컨트롤러 / 모델을 받음
 	public MainView(ChatController controller, ChatModel model) {
 		// 기본 화면, 버튼 생성
 		initializeUI();
 
-		// 전달받은 컨트롤러 / 모델 객체를 필드에 보관해 갱신과 이벤트 처리에 사용
 		this.controller = controller;
 		this.model = model;
 
@@ -452,8 +450,7 @@ public class MainView extends JFrame implements ActionListener {
 		}
 	}
 
-	// 이벤트 처리 로직...
-	// 아예 다른 클래스로 분리해야 할지? 더 깔끔하게 할 방법이 뭐가 있을까요
+	// 이벤트 처리 로직
 	@Override
 	public void actionPerformed(ActionEvent event) {
 		switch (event.getActionCommand()) {
@@ -564,7 +561,7 @@ public class MainView extends JFrame implements ActionListener {
 				return;
 			}
 			controller.addFriend(friendId.getText().trim());
-			clearFields(List.of(friendId)); // 초기화
+			clearFields(List.of(friendId)); 
 			break;
 
 		// 일상 탭에 입력한 아이디로 1:1 대화방 열기 요청
@@ -696,7 +693,6 @@ public class MainView extends JFrame implements ActionListener {
 		// 한 번에 한 개만 선택
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-		// 마우스 리스너
 		list.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent event) {
