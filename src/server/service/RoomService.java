@@ -26,7 +26,6 @@ import server.dao.UserDAO;
 import server.exception.ServiceException;
 import server.session.SessionRegistry;
 
-// 초기 설계와 달라진 부분 : 1:1방 생성 시 친구 여부 검사하기 위해서 필드, 생성자에 FriendDAO 추가
 
 public class RoomService {
 
@@ -165,7 +164,6 @@ public class RoomService {
 
 		NoticeNoti notice = new NoticeNoti(roomId, pinnedMessage);
 
-		// room.getMembers()로 꺼내온 List<UserDTO>에서 멤버를 하나씩 꺼내서 memberLoginIds에 담는다
 		List<String> memberLoginIds = new ArrayList<>();
 		for (UserDTO member : room.getMembers()) {
 			memberLoginIds.add(member.getLoginId());
