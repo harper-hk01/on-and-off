@@ -73,10 +73,7 @@ public class ChatController implements ServerListener {
 
 	}
 
-	/**
-	 * 1. 서버에서 받은 메시지를 뷰 동작으로 연결 1) 메시지 왔음, 서버 연결 종료 시 호출
-	 * 
-	 */
+	// ===== (1) 서버 -> 화면 =====
 
 	@Override
 	public void onMessage(Message msg) {
@@ -88,13 +85,6 @@ public class ChatController implements ServerListener {
 		SwingUtilities.invokeLater(() -> handleDisconnected());
 	}
 
-	/**
-	 * 1. 서버에서 받은 메시지를 뷰 동작으로 연결 2) 메시지 처리 - Model, View
-	 */
-
-	// Command 종류에 따라 응답 분류 및 처리
-	// result, noti, info 메시지들
-	// Model, View 처리
 	private void handle(Message msg) {
 
 		switch (msg.getType()) {
@@ -110,7 +100,7 @@ public class ChatController implements ServerListener {
 			JoinResult joinResult = (JoinResult) msg.getData();
 			if (joinResult.isSuccess()) {
 				mainView.showMessage(joinResult.getMessage());
-				mainView.showLogin();// 로그인 페이지 보여주기
+				mainView.showLogin();
 			} else {
 				mainView.showMessage(joinResult.getMessage());
 			}
@@ -120,14 +110,17 @@ public class ChatController implements ServerListener {
 			LoginResult loginResult = (LoginResult) msg.getData();
 			if (loginResult.isSuccess()) {
 				model.setMe(loginResult.getMe()); // 로그인한 사람의 UserDTO
-				mainView.showMain(); // 메인화면 띄우기 -> 친구목록, 대화방이런건 다른 명령어로 서버가 보내줌
+				mainView.showMain();
 			} else {
 				mainView.showMessage(loginResult.getMessage());
 			}
 			break;
 
+			
+			
+			
 		// ===== 친구 =====
-		case FRIEND_ADD_RESULT: // 내가 다른이를 친구 추가 성공했다
+		case FRIEND_ADD_RESULT: //내가 다른 이 친구 추가
 			FriendAddResult friendAddResult = (FriendAddResult) msg.getData();
 			if (friendAddResult.isSuccess()) {
 				model.addFriend(friendAddResult.getFriend());// model에 친구 추가 -> 화면 바로 나타남
@@ -142,7 +135,7 @@ public class ChatController implements ServerListener {
 			model.addFriend(newFriend);
 			break;
 
-		case FRIEND_LIST: // 로그인 직후 친구목록 전송 (접속 중인 치구 위로?? 어케함)
+		case FRIEND_LIST: // 로그인 직후 친구목록 전송
 			List<UserDTO> friendList = (List<UserDTO>) msg.getData();
 			model.setFriends(friendList); // 친구목록 Model 갱신 -> JList는 자동으로 갱신!!
 			break;
@@ -186,13 +179,13 @@ public class ChatController implements ServerListener {
 			ChatRoomDTO room = roomInfo.getRoom();
 			long infoRoomId = room.getRoomId();
 
-			// 1. Model 갱신
+			// 1. Model 갱신 - 방 목록 추가 + 이전 대화, 회의중, 공지 저장
 			if (model.getRoom(infoRoomId) == null) {
 				model.addRoom(room); // 처음 보는 방이면 목록에 추가
 			}
-			model.setMessages(infoRoomId, roomInfo.getMessages()); // 이 방의 이전 대화 저장
-			model.setMeetingActive(infoRoomId, roomInfo.isMeeting()); // 회의 중인지 저장
-			model.setPinnedMessage(infoRoomId, room.getPinnedMessage()); // 공지 저장
+			model.setMessages(infoRoomId, roomInfo.getMessages());
+			model.setMeetingActive(infoRoomId, roomInfo.isMeeting());
+			model.setPinnedMessage(infoRoomId, room.getPinnedMessage()); 
 			model.setRoomNew(infoRoomId, false);// 들어왔으니까 NEW 표시 끄기
 
 			// 2. 채팅창 열기 (없으면 새로 만들고, 있으면 내용만 다시 채움)
@@ -200,7 +193,7 @@ public class ChatController implements ServerListener {
 			if (roomView == null) {
 				roomView = new ChatView(infoRoomId, this, model); // 생성자가 Model 보고 화면을 채움
 				chatViews.put(infoRoomId, roomView);
-			} else { // 이미 있으면 내용만 최신으로
+			} else {
 				roomView.showMessages(model.getMessages(infoRoomId));
 				roomView.showNotice(room.getPinnedMessage());
 				roomView.setMeetingState(roomInfo.isMeeting());
@@ -211,12 +204,12 @@ public class ChatController implements ServerListener {
 			// 3. 마지막 메시지까지 읽음 처리
 			List<MessageDTO> history = model.getMessages(infoRoomId);
 			if (history.size() > 0) {
-				MessageDTO last = history.get(history.size() - 1); // 가장 최근 메시지
-				markRead(infoRoomId, last.getMessageId()); // 읽었다고 서버에 알림
+				MessageDTO last = history.get(history.size() - 1);
+				markRead(infoRoomId, last.getMessageId());
 			}
 			break;
 
-		case ROOM_LIST: // 로그인 직후 방 초기화?
+		case ROOM_LIST: // 로그인 직후 받는 전체 방 목록
 			List<ChatRoomDTO> roomList = (List<ChatRoomDTO>) msg.getData();
 			model.setRooms(roomList);
 			break;
@@ -228,7 +221,6 @@ public class ChatController implements ServerListener {
 			}
 			break;
 
-		// 해당하는 방에
 		// ===== 채팅 =====
 		case CHAT_RECV: // 채팅 하나 도착
 			MessageDTO chat = (MessageDTO) msg.getData();
@@ -260,7 +252,7 @@ public class ChatController implements ServerListener {
 			break;
 
 		// ===== 일상 모드 =====
-		case BUZZ_RECV: // -> CommandHandler에 보내기
+		case BUZZ_RECV:
 			BuzzRecv buzzRecv = (BuzzRecv) msg.getData();
 			ChatView buzzView = chatViews.get(buzzRecv.getRoomId());
 			if (buzzView != null) {
@@ -278,7 +270,7 @@ public class ChatController implements ServerListener {
 			}
 			break;
 
-		case MEETING_NOTI: // 회의 시작/종료 + 버튼 전환디ㅣ
+		case MEETING_NOTI: // 회의 시작/종료 + 버튼 전환됨
 			MeetingNoti meetingNoti = (MeetingNoti) msg.getData();
 			boolean active = false;
 			if (meetingNoti.getState() == MeetingState.START) {
@@ -291,15 +283,16 @@ public class ChatController implements ServerListener {
 			}
 			break;
 
-		case NUDGE_NOTI: // -> CommandHandler에 보내기
+		case NUDGE_NOTI:
 			NudgeNoti nudgeNoti = (NudgeNoti) msg.getData();
 			ChatView nudgeView = chatViews.get(nudgeNoti.getRoomId());// roomId에 맞는 해당 ChatView 불러오기
 			if (nudgeView != null) {
-				commandHandler.handleCommand(msg, nudgeView); // CommandHandler로 넘김
+				commandHandler.handleCommand(msg, nudgeView);
 			}
 			break;
 
 		// ===== 공통 =====
+	    // 아이디 중복확인 실패는 일반 팝업이 아니라 중복확인 UI 상태로 돌려줘야 해서 분리
 		case ERROR: {
 			ErrorDTO error = (ErrorDTO) msg.getData();
 
@@ -313,30 +306,23 @@ public class ChatController implements ServerListener {
 		}
 	}
 
-	/**
-	 * 1. 서버에서 받은 메시지를 뷰 동작으로 연결 3)연결 종료 후 화면 및 데이터 정리
-	 */
 	private void handleDisconnected() {
-		// 1. 열려 있는 모든 채팅 화면 닫기
 		for (ChatView view : chatViews.values()) {
 			view.dispose();
 		}
 
-		// 2. 채팅 화면 목록 초기화
 		chatViews.clear();
 
-		// 3. Model 초기화
 		model.clear();
 
-		// 4. MainView에 연결 종료 처리 요청 (서버에 다시 연결하는 기능이 없어서 그냥 프로그램 끄는 쪽으로, 로그인화면 돌아가기X)
+		// MainView에 연결 종료 처리 요청 (서버에 다시 연결하는 기능이 없어서 그냥 프로그램 끄는 쪽으로, 로그인화면 돌아가기X)
 		mainView.showMessage("서버와 연결이 끊어졌습니다. 프로그램을 종료합니다.");
 		System.exit(0);
 	}
 
-	/**
-	 * 2. View에서 발생한 동작을 서버에 요청으로 연결 1) 회원 및 사용자 기능 아래 모두 계속 같은 구조임!
-	 */
-
+	
+	// ===== (2) 화면 -> 서버 =====
+	
 	public void checkId(String loginId) {
 
 		// 1. 서버에 보낼 요청 데이터 구성
@@ -357,8 +343,8 @@ public class ChatController implements ServerListener {
 	}
 
 	public void logout() {
-		connection.send(Command.LOGOUT, null); // 로그아웃만 전달
-		// 로그아웃 화면 나가기! (view에서 이 함수를 부름)
+		connection.send(Command.LOGOUT, null);
+		// 로그아웃 화면 나가기
 		for (ChatView view : chatViews.values()) {
 			view.dispose();
 		}
@@ -372,17 +358,16 @@ public class ChatController implements ServerListener {
 		connection.send(Command.FRIEND_ADD, data);
 	}
 
-	public void changeStatus(Status status) { // 상태를 받음
+	public void changeStatus(Status status) { // 새로운 상태를 받음
 		StatusRequest data = new StatusRequest(status);
 		connection.send(Command.STATUS, data);
-		// 새로운 상태로 갱신!
 		model.getMe().setStatus(status);
 	}
 
 	public void updateProfile(String nickname, String statusMessage) {
 		ProfileUpdateRequest data = new ProfileUpdateRequest(nickname, statusMessage);
 		connection.send(Command.PROFILE_UPDATE, data);
-		// 새로운 상태로 갱신!
+		// 서버는 STATUS_NOTI/PROFILE_NOTI를 친구에게만 보내므로 내 Model은 직접 갱신
 		model.getMe().setNickname(nickname);
 		model.getMe().setStatusMessage(statusMessage);
 	}
@@ -445,9 +430,7 @@ public class ChatController implements ServerListener {
 		}
 	}
 
-	/**
-	 * 3. 화면 관리
-	 */
+	// ===== (3) 화면 관리 =====
 	public void setMainView(MainView view) {
 		this.mainView = view;
 	}
@@ -456,7 +439,7 @@ public class ChatController implements ServerListener {
 		ChatView view = chatViews.remove(roomId);
 
 		if (view != null) {
-			view.dispose(); // swing창 닫기
+			view.dispose();
 		}
 	}
 
