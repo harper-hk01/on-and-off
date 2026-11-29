@@ -53,8 +53,7 @@ import dto.response.TypingNoti;
 /**
  * 서버와 통신하고, 받은 데이터를 해석해서 적절한 동작을 연결하는 전체 관리자
  *
- * - 서버에서 받은 메시지를 뷰 동작으로 연결 - View에서 발생한 동작을 서버에 요청으로 연결 - 화면 관리 (회원 및 사용자 기능,
- * 채팅방 기능, 채팅 기능)
+ * (1) 서버에서 받은 메시지를 뷰 동작으로 연결 (2) View에서 발생한 동작을 서버에 요청으로 연결 (3) 화면 관리
  */
 
 public class ChatController implements ServerListener {
