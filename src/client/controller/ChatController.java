@@ -100,8 +100,7 @@ public class ChatController implements ServerListener {
 	private void handle(Message msg) {
 
 		switch (msg.getType()) {
-
-		// 성공했을 때는 화면 변화 없는 것만 팝업 표현하고, 실패는 다 팝업 표시
+		
 		// ===== 회원 =====
 		case ID_CHECK_RESULT: {
 			IdCheckResult result = (IdCheckResult) msg.getData();
@@ -112,7 +111,7 @@ public class ChatController implements ServerListener {
 		case JOIN_RESULT: // 가입완료
 			JoinResult joinResult = (JoinResult) msg.getData();
 			if (joinResult.isSuccess()) {
-				mainView.showMessage("회원가입이 완료되었습니다");
+				mainView.showMessage(joinResult.getMessage());
 				mainView.showLogin();// 로그인 페이지 보여주기
 			} else {
 				mainView.showMessage(joinResult.getMessage());
@@ -159,7 +158,7 @@ public class ChatController implements ServerListener {
 		case PROFILE_UPDATE_RESULT:
 			ProfileUpdateResult profileResult = (ProfileUpdateResult) msg.getData();
 			if (profileResult.isSuccess()) {
-				mainView.showMessage("프로필을 변경했습니다.");
+				mainView.showMessage(profileResult.getMessage());
 			} else {
 				mainView.showMessage(profileResult.getMessage());
 			}
