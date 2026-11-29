@@ -34,7 +34,10 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.ListDataEvent;
 import javax.swing.event.ListDataListener;
 import javax.swing.text.JTextComponent;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 
+import common.Protocol;
 import client.controller.ChatController;
 import client.model.ChatModel;
 import dto.common.ChatRoomDTO;
@@ -64,6 +67,13 @@ public class MainView extends JFrame implements ActionListener {
 	// 회원가입 화면 입력값(새 계정 아이디/비번)
 	private final JTextField joinId = new JTextField();
 	private final JPasswordField joinPassword = new JPasswordField();
+
+	// 중복검사
+	private final JButton checkButton = new JButton("중복확인");
+	private final JButton nextButton = new JButton("닉네임 설정으로");
+
+	private String checkingId; // 서버에 확인을 요청한 아이디
+	private String checkedId; // 서버에서 사용 가능하다고 확인한 아이디
 
 	// 닉네임 설정화면 입력값
 	private final JTextField nickname = new JTextField();
@@ -162,18 +172,19 @@ public class MainView extends JFrame implements ActionListener {
 		joinForm.add(checkRow);
 		checkRow.add(joinId, BorderLayout.CENTER);
 
-		JButton checkButton = new JButton("중복확인");
 		checkRow.add(checkButton, BorderLayout.EAST);
 		checkButton.setActionCommand("checkId");
 		checkButton.addActionListener(this);
+		;
 
+		// 필드에 있는 중복 검사 버튼
 		joinForm.add(new JLabel("비밀번호"));
 		joinForm.add(joinPassword);
 
-		JButton nextButton = new JButton("닉네임 설정으로");
 		joinForm.add(nextButton);
 		nextButton.setActionCommand("showNickname");
 		nextButton.addActionListener(this);
+		joinIdDocumentListener();
 
 		JButton backToLogin = new JButton("로그인으로");
 		joinForm.add(backToLogin);
@@ -201,7 +212,7 @@ public class MainView extends JFrame implements ActionListener {
 
 		JButton backToJoin = new JButton("이전");
 		nicknameForm.add(backToJoin);
-		backToJoin.setActionCommand("showJoin");
+		backToJoin.setActionCommand("backToJoin");
 		backToJoin.addActionListener(this);
 	}
 
@@ -398,12 +409,10 @@ public class MainView extends JFrame implements ActionListener {
 		return row;
 	}
 
-	// 생성자. 인자로 컨트롤러 / 모델을 받음
 	public MainView(ChatController controller, ChatModel model) {
 		// 기본 화면, 버튼 생성
 		initializeUI();
 
-		// 전달받은 컨트롤러 / 모델 객체를 필드에 보관해 갱신과 이벤트 처리에 사용
 		this.controller = controller;
 		this.model = model;
 
@@ -441,8 +450,7 @@ public class MainView extends JFrame implements ActionListener {
 		}
 	}
 
-	// 이벤트 처리 로직...
-	// 아예 다른 클래스로 분리해야 할지? 더 깔끔하게 할 방법이 뭐가 있을까요
+	// 이벤트 처리 로직
 	@Override
 	public void actionPerformed(ActionEvent event) {
 		switch (event.getActionCommand()) {
@@ -455,6 +463,10 @@ public class MainView extends JFrame implements ActionListener {
 		// 회원가입 페이지 표시
 		case "showJoin":
 			showJoin();
+			break;
+
+		case "backToJoin":
+			cards.show(pages, "join");
 			break;
 
 		// 메인화면 페이지 표시
@@ -474,42 +486,64 @@ public class MainView extends JFrame implements ActionListener {
 			clearFields(List.of(loginId, loginPassword));
 			break;
 
-		// 회원가입 시 아이디 중복확인 요청
-		case "checkId":
-
-			// 비어있는지 검사
-			if (joinId.getText().isBlank()) {
-				showMessage("아이디를 입력해 주세요.");
+		case "checkId": {
+			if (!checkButton.isEnabled()) {
 				return;
 			}
 
-			// 값이 있으면 컨트롤러에 검사 요청
-			controller.checkId(joinId.getText().trim());
+			String id = joinId.getText();
+			if (!isValidJoinId(id)) {
+				return;
+			}
+
+			resetIdCheck(); // 같은 아이디를 다시 확인할 때도 이전 통과 상태 해제
+			checkingId = id;
+			checkButton.setEnabled(false);
+			controller.checkId(id);
 			break;
+		}
 
-		// 닉네임
-		case "showNickname":
-			// 회원가입 입력값이 비어있는지 검사
-			if (joinId.getText().isBlank() || joinPassword.getPassword().length == 0) {
-				showMessage("아이디와 비밀번호를 입력해 주세요.");
+		case "showNickname": {
+			if (!isValidJoinId(joinId.getText())) {
 				return;
 			}
-			// 검사 통과 시 닉네임 화면 열기
+
+			if (!isIdChecked()) {
+				showMessage("아이디 중복확인을 해야 다음 단계로 이동할 수 있습니다.");
+				return;
+			}
+
+			String password = new String(joinPassword.getPassword());
+			if (password.isBlank()) {
+				showMessage("비밀번호를 입력해 주세요.");
+				return;
+			}
+
+			if (password.length() > Protocol.MAX_PASSWORD || !password.matches(Protocol.PASSWORD_PATTERN)) {
+				showMessage("비밀번호는 숫자만 사용해 " + Protocol.MAX_PASSWORD + "자 이하로 입력해 주세요.");
+				return;
+			}
+
 			cards.show(pages, "nickname");
 			nickname.requestFocusInWindow();
 			break;
+		}
 
-		// 회원가입 - 아이디/비번/닉네임 보내서 가입요청
-		case "join":
+		case "join": {
+			if (!isIdChecked()) {
+				showMessage("아이디 중복확인을 해 주세요.");
+				showJoin();
+				return;
+			}
+
 			if (nickname.getText().isBlank()) {
 				showMessage("닉네임을 입력해 주세요.");
 				return;
 			}
 
-			// .trim()->앞뒤 공백 제거하여 컨트롤러에 전달
-			controller.join(joinId.getText().trim(), new String(joinPassword.getPassword()), nickname.getText().trim());
+			controller.join(checkedId, new String(joinPassword.getPassword()), nickname.getText().trim());
 			break;
-
+		}
 		// 프로필 수정 화면
 		case "editProfile":
 			editProfile();
@@ -527,7 +561,7 @@ public class MainView extends JFrame implements ActionListener {
 				return;
 			}
 			controller.addFriend(friendId.getText().trim());
-			clearFields(List.of(friendId)); // 초기화
+			clearFields(List.of(friendId)); 
 			break;
 
 		// 일상 탭에 입력한 아이디로 1:1 대화방 열기 요청
@@ -659,7 +693,6 @@ public class MainView extends JFrame implements ActionListener {
 		// 한 번에 한 개만 선택
 		list.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
 
-		// 마우스 리스너
 		list.addMouseListener(new MouseAdapter() {
 			@Override
 			public void mouseClicked(MouseEvent event) {
@@ -676,6 +709,26 @@ public class MainView extends JFrame implements ActionListener {
 				} else if (value instanceof ChatRoomDTO room) {
 					controller.enterRoom(room.getRoomId());
 				}
+			}
+		});
+	}
+
+	// 아이디 중복 검사
+	private void joinIdDocumentListener() {
+		joinId.getDocument().addDocumentListener(new DocumentListener() {
+			@Override
+			public void insertUpdate(DocumentEvent e) {
+				resetIdCheck();
+			}
+
+			@Override
+			public void removeUpdate(DocumentEvent e) {
+				resetIdCheck();
+			}
+
+			@Override
+			public void changedUpdate(DocumentEvent e) {
+				// 일반 JTextField에서는 문서 스타일 변경을 처리할 필요가 없음
 			}
 		});
 	}
@@ -788,6 +841,7 @@ public class MainView extends JFrame implements ActionListener {
 	}
 
 	public void showJoin() {
+		resetIdCheck();
 		cards.show(pages, "join");
 	}
 
@@ -832,5 +886,45 @@ public class MainView extends JFrame implements ActionListener {
 			model.getRooms().removeListDataListener(listChanges);
 		}
 		super.dispose();
+	}
+
+	// 중복 검사 보조 메소드
+
+	private void resetIdCheck() {
+		checkingId = null;
+		checkedId = null;
+	}
+
+	private boolean isIdChecked() {
+		return joinId.getText().equals(checkedId);
+	}
+
+	private boolean isValidJoinId(String id) {
+		if (id.isBlank()) {
+			showMessage("아이디를 입력해 주세요.");
+			return false;
+		}
+
+		if (id.length() > Protocol.MAX_LOGIN_ID || !id.matches(Protocol.LOGIN_ID_PATTERN)) {
+			showMessage("아이디는 영문과 숫자만 사용해 " + Protocol.MAX_LOGIN_ID + "자 이하로 입력해 주세요.");
+			return false;
+		}
+
+		return true;
+	}
+
+	public void finishIdCheck(boolean success, String message) {
+		checkButton.setEnabled(true);
+
+		if (checkingId == null) {
+			return; // 요청 후 아이디를 수정했거나 로그인 화면으로 돌아간 경우
+		}
+
+		if (success) {
+			checkedId = checkingId;
+		}
+		checkingId = null;
+
+		showMessage(message);
 	}
 }

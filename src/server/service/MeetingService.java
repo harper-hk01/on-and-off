@@ -25,9 +25,9 @@ import server.exception.ServiceException;
 import server.session.SessionRegistry;
 
 public class MeetingService {
-	
-	//시연용으로 MINUTES->SECONDS로 변경
-	private static final long NUDGE_AFTER_MS = TimeUnit.SECONDS.toMillis(10);
+
+	// 시연용으로 MINUTES->SECONDS로 변경, 시연용으로 4초로 변경
+	private static final long NUDGE_AFTER_MS = TimeUnit.SECONDS.toMillis(4);
 	private static final long CHECK_INTERVAL_MS = TimeUnit.SECONDS.toMillis(1);
 
 	private final RoomDAO roomDAO;
@@ -38,7 +38,8 @@ public class MeetingService {
 	private final ConcurrentHashMap<Long, Map<String, Long>> nudgeBaseTimes = new ConcurrentHashMap<>();
 
 	// 스레드 팩토리(팩토리 패턴) 사용하여 단일 스레드 생성, 스레드의 이름/데몬 여부 설정 위해 사용함
-	// 보조 기능 스레드이므로 데몬 스레드로 작성하기 위해 newThread 재정의 (독려 스레드가 JVM 종료를 막지 않도록 하기 위함)
+	// 보조 기능 스레드이므로 데몬 스레드로 작성하기 위해 사용, 서버 main이 종료되어도 일반 스레드가 종료되지 않아 계속 돌아가는 현상을
+	// 방지한다.
 	private final ScheduledExecutorService scheduler = Executors.newSingleThreadScheduledExecutor(new ThreadFactory() {
 		@Override
 		public Thread newThread(Runnable task) {
@@ -57,12 +58,12 @@ public class MeetingService {
 	// 업무방 회의 시작 (MEETING_START)
 	public void startMeeting(long me, MeetingStartRequest req) {
 		long roomId = req.getRoomId();
-		
-		List<String> memberLoginIds = collectMemberLoginIds(roomId, me);
+
+		List<String> memberLoginIds = getMemberLoginIds(roomId, me);
 		String requesterLoginId = getLoginId(me);
 
 		synchronized (this) {
-			if (isMeeting(roomId)) {
+			if (isMeetingActive(roomId)) {
 				throw new ServiceException("이미 회의가 진행 중입니다.");
 			}
 
@@ -83,12 +84,12 @@ public class MeetingService {
 	// 업무방 회의 종료 (MEETING_END)
 	public void endMeeting(long me, MeetingEndRequest req) {
 		long roomId = req.getRoomId();
-		
-		List<String> memberLoginIds = collectMemberLoginIds(roomId, me);
+
+		List<String> memberLoginIds = getMemberLoginIds(roomId, me);
 		String requesterLoginId = getLoginId(me);
-		
+
 		synchronized (this) {
-			if (!isMeeting(roomId)) {
+			if (!isMeetingActive(roomId)) {
 				throw new ServiceException("진행 중인 회의가 없습니다.");
 			}
 
@@ -100,7 +101,7 @@ public class MeetingService {
 	}
 
 	// RoomService가 ROOM_INFO를 만들 때 호출한다.
-	public boolean isMeeting(long roomId) {
+	public boolean isMeetingActive(long roomId) {
 		return nudgeBaseTimes.containsKey(roomId);
 	}
 
@@ -120,18 +121,17 @@ public class MeetingService {
 	}
 
 	// ChatServer에서 서버 시작 시 한 번 호출한다.
-	// 불필요한 중복검사와 필드 제거
 	public void startScheduler() {
 		scheduler.scheduleWithFixedDelay(new Runnable() {
 			@Override
 			public void run() {
-				checkSilence();
+				nudgeSilentMember();
 			}
 		}, CHECK_INTERVAL_MS, CHECK_INTERVAL_MS, TimeUnit.MILLISECONDS);
 	}
 
 	// 마지막 발언 또는 독려 이후 기준 시간(10분)이 지난 온라인 참여자에게 알린다.
-	private synchronized void checkSilence() {
+	private synchronized void nudgeSilentMember() {
 		long now = System.currentTimeMillis();
 
 		for (Map.Entry<Long, Map<String, Long>> room : nudgeBaseTimes.entrySet()) {
@@ -169,15 +169,14 @@ public class MeetingService {
 		return room;
 	}
 
-	// DTO로 옮겨도 될지? 옮긴다면 같은 동작 사용하는 RoomService에서도 사용 가능
-	private List<String> collectMemberLoginIds(long roomId, long userId) {
+	private List<String> getMemberLoginIds(long roomId, long userId) {
 		ChatRoomDTO room = requireWorkRoomMember(roomId, userId);
-		List<String> recipients = new ArrayList<>();
+		List<String> memberLoginIds = new ArrayList<>();
 
 		for (UserDTO member : room.getMembers()) {
-			recipients.add(member.getLoginId());
+			memberLoginIds.add(member.getLoginId());
 		}
-		return recipients;
+		return memberLoginIds;
 	}
 
 	private String getLoginId(long userId) {

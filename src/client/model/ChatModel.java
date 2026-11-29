@@ -62,7 +62,6 @@ public class ChatModel {
 		return friends;
 	}
 
-	// 로그인 ID로 친구 목록의 인덱스를 찾는 반복문을 모듈화함
 	private int friendIndex(String loginId) {
 		for (int i = 0; i < friends.size(); i++) {
 			if (loginId.equals(friends.get(i).getLoginId())) {
@@ -106,7 +105,6 @@ public class ChatModel {
 		return rooms.get(index);
 	}
 
-	// 방 번호로 채팅방 목록의 인덱스를 찾는 반복문을 모듈화함
 	private int roomIndex(long roomId) {
 		for (int i = 0; i < rooms.size(); i++) {
 			if (rooms.get(i).getRoomId() == roomId) {
