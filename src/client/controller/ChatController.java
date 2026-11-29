@@ -33,7 +33,6 @@ import dto.request.RoomCreateRequest;
 import dto.request.RoomEnterRequest;
 import dto.request.RoomOpenRequest;
 import dto.request.RoomReadRequest;
-import dto.request.SearchRequest;
 import dto.request.StatusRequest;
 import dto.request.TypingRequest;
 import dto.response.BuzzRecv;
@@ -48,7 +47,6 @@ import dto.response.NudgeNoti;
 import dto.response.ProfileUpdateResult;
 import dto.response.RoomCreateResult;
 import dto.response.RoomInfo;
-import dto.response.SearchResult;
 import dto.response.StatusNoti;
 import dto.response.TypingNoti;
 
