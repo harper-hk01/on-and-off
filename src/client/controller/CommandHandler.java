@@ -15,7 +15,6 @@ import common.Message;
 public class CommandHandler {
 	public CommandHandler() {}
 	
-	//ChatController가 부름
 	public void handleCommand(Message msg, ChatView view) {
 		if(view == null) {
 			return;
@@ -46,6 +45,7 @@ public class CommandHandler {
     private void bringToFront(ChatView view) {
         view.setVisible(true);
         view.toFront();
+        // toFront()만으로는 OS가 창을 앞으로 안 올려주는 경우가 있어 잠깐 항상위로 설정
         view.setAlwaysOnTop(true);
         view.setAlwaysOnTop(false);
         
