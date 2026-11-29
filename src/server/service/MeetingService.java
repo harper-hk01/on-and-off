@@ -121,7 +121,6 @@ public class MeetingService {
 	}
 
 	// ChatServer에서 서버 시작 시 한 번 호출한다.
-	// 불필요한 중복검사와 필드 제거
 	public void startScheduler() {
 		scheduler.scheduleWithFixedDelay(new Runnable() {
 			@Override
@@ -170,7 +169,6 @@ public class MeetingService {
 		return room;
 	}
 
-	// 채팅방 참여자들의 LoginId 모은다
 	private List<String> getMemberLoginIds(long roomId, long userId) {
 		ChatRoomDTO room = requireWorkRoomMember(roomId, userId);
 		List<String> memberLoginIds = new ArrayList<>();
