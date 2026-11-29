@@ -13,21 +13,17 @@ import common.Protocol;
 
 public class ServerConnection {
 
-	// 생성은 connect 실행시
-
-	private Socket socket; // 서버와 클라이언트 사이의 연결 통로
-	private BufferedReader in; // 서버에서 데이터를 읽어오는 역할
-	private PrintWriter out; // 서버로 데이터를 보내는 역할
-	private ServerListener listener; // 메시지를 전달해줄 객체
+	private Socket socket;
+	private BufferedReader in;
+	private PrintWriter out; 
+	private ServerListener listener;
 	private Thread receiveThread;
 	private boolean connected;
 
-	// 리스너 등록
 	public void setListener(ServerListener listener) {
 		this.listener = listener;
 	}
 
-	// 소켓・스트림 열고 receiveThread 시작
 	public void connect(String host, int port) throws IOException { // 연결 실패는 불러온 곳(ChatClient)에서 처리
 		socket = new Socket(host, port);
 		in = new BufferedReader(new InputStreamReader(socket.getInputStream(), Protocol.CHARSET));
@@ -37,14 +33,14 @@ public class ServerConnection {
 
 	}
 
-	// synchronized 처리한 메시지 전송 (JSON sent)
+	// 여러 스레드가 동시에 send해도 한 줄씩 섞이지 않게 synchronized (JSON sent)
 	public synchronized void send(Command type, Object data) {
-		out.println(new Message(type, data).toLine()); // message를 JSON문자열로 변환해 서버에 전송, println은 자동 flush 설정 됨
+		out.println(new Message(type, data).toLine());
 	}
 
 	// 수신Thread 만들고 받은 문자열 처리 (JSON received)
 	private void receiveLoop() {
-		receiveThread = new Thread(() -> {
+		receiveThread = new Thread(() -> { //readLine()은 블로킹이라 UI가 멈추지 않도록 별도 스레드에서 수신
 			try {
 				String line; // JSON 문자열
 				while ((line = in.readLine()) != null) { // readline 반복해서 빼내고, null = 서버가 연결을 닫음
@@ -62,7 +58,7 @@ public class ServerConnection {
 			} finally {
 				setConnected(false);
 				if (listener != null) {
-					listener.onDisconnected();// 연결 끊겼다고 알림
+					listener.onDisconnected();
 				}
 			}
 		});
@@ -79,12 +75,12 @@ public class ServerConnection {
 			e.printStackTrace();
 		}
 	}
-	
-	private synchronized void setConnected(boolean value) { // 쓰는 쪽
+	// connected 변수를 수신 스레드와 UI 스레드가 함께 접근하므로 동기화
+	private synchronized void setConnected(boolean value) { // 쓰는 쪽 - UI 스레드 (EDT)에서 사용
 		connected = value;
 	}
 	
-	public synchronized boolean isConnected() { // 읽는 쪽
+	public synchronized boolean isConnected() { // 읽는 쪽 - 수신스레드 (receiveLoop에서 만든 스레드)에서 사용
 		return connected;
 	}
 
