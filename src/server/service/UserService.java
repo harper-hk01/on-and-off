@@ -18,6 +18,13 @@ import server.exception.ServiceException;
 import server.session.ClientSession;
 import server.session.SessionRegistry;
 
+/**
+ * 회원가입, 로그인·로그아웃, 아이디 중복 확인을 맡는다.
+ * 실패는 ServiceException으로 던지고,
+ * CommandDispatcher가 _RESULT(success:false)로,
+ * _RESULT가 없으면 ERROR로 바꿔 보낸다
+ */
+
 public class UserService {
 	private final UserDAO userDAO;
 	private final FriendDAO friendDAO;
@@ -28,7 +35,7 @@ public class UserService {
 		this.friendDAO = friendDAO;
 		this.registry = registry;
 	}
-
+	// 아이디 중복 확인. 형식이 틀리면 예외, 중복이면 success:false (중복은 실패가 아니라 정상적인 답)
 	public IdCheckResult checkId(IdCheckRequest req) {
 		String loginId = req.getLoginId();
 
@@ -43,7 +50,7 @@ public class UserService {
 		return new IdCheckResult(false, "이미 사용 중인 아이디입니다.");
 
 	}
-
+	// 회원가입. 입력값을 다시 검사하고 저장. 화면 검사를 거치지 않은 요청도 막기 위해서
 	public JoinResult join(JoinRequest req) {
 		String loginId = req.getLoginId();
 
@@ -52,12 +59,12 @@ public class UserService {
 		validateNickname(req.getNickname());
 
 		if (userDAO.countByLoginId(loginId) > 0) {
-			return new JoinResult(false, "이미 사용 중인 아이디입니다.");
+			throw new ServiceException("이미 사용 중인 아이디입니다.");
 		}
 
 		try {
 			userDAO.insert(loginId, req.getPassword(), req.getNickname()); // DB에 정보 저장
-		} catch (DAOException e) { // 확인과 저장 사이 누가 먼저 가입한 경우
+		} catch (DAOException e) { // 확인과 저장 사이 누가 먼저 가입한 경우 DB가 막음
 			if (e.isDuplicateKey()) {
 				throw new ServiceException("이미 사용 중인 아이디입니다.");
 			}
@@ -67,43 +74,45 @@ public class UserService {
 		return new JoinResult(true, "환영합니다! 가입이 완료되었습니다.");
 
 	}
-
+	// 로그인. 비밀번호 확인 → 명단 등록 → ONLINE 저장 → 친구들에게 알림 순서로 처리
 	public LoginInfo login(LoginRequest req, ClientSession session) {
 
 		// 비밀번호 확인
 		String saved = userDAO.findPassword(req.getLoginId());
 		if (saved == null || !saved.equals(req.getPassword())) {
+			// 아이디 존재 여부를 알려 주지 않기 위해 아이디가 없는지 비밀번호가 틀렸는지 구분하지 않음
 			throw new ServiceException("아이디 또는 비밀번호가 틀렸습니다.");
 		}
 
-		// 명부 등록
+		// 명단 등록
 		if (!registry.register(req.getLoginId(), session)) {
 			throw new ServiceException("이미 접속 중인 아이디입니다.");
 		}
 
-		// 명부 등록 이후 단계 **실패하면 명부에서 다시 빼기
+		// 명단 등록 뒤 단계에서 실패하면 명단에서 다시 빼서, 접속 중으로 남지 않게 함
 		try {
-			// 상태를 Online으로 바꾸기
+			// 상태를 ONLINE 으로 바꾸기
 			long me = userDAO.findUserId(req.getLoginId());
 			userDAO.updateStatus(me, Status.ONLINE);
 
-			// 친구들에게 로그인 알림 보내기 (실제로 팝업으로 알릴 건지는 추후 결정)
+			// 친구들에게 로그인 알림 보내기
 			notifyFriends(me, req.getLoginId(), Status.ONLINE);
 
 			return new LoginInfo(me, userDAO.findById(me));
 		} catch (RuntimeException e) {
-			registry.unregister(req.getLoginId(), session); // 로그인 실패 -> 명부 정리
+			registry.unregister(req.getLoginId(), session); // 로그인 실패 → 명단 정리
 			throw e; // 오류는 그대로 dispatcher로
 		}
 
 	}
 
+	// 로그아웃·연결 종료 공통 처리. 명단 해제 → OFFLINE 저장 → 친구들에게 알림
 	public void logout(long me, String loginId, ClientSession session) {
-		registry.unregister(loginId, session); // 명부 해제
-		userDAO.updateStatus(me, Status.OFFLINE); // 상태를 Offline으로 바꾸기
-		notifyFriends(me, loginId, Status.OFFLINE); // 친구들에게 로그아웃 알림 보내기 (실제로 팝업으로 알릴 건지는 추후 결정)
+		registry.unregister(loginId, session); // 명단 해제
+		userDAO.updateStatus(me, Status.OFFLINE); // 상태를 OFFLINE 으로 바꾸기
+		notifyFriends(me, loginId, Status.OFFLINE); // 친구들에게 로그아웃 알림 보내기
 	}
-
+	// 서버 시작 시 한 번. 지난번 비정상 종료로 ONLINE이 남은 회원을 정리
 	public void resetAllOffline() {
 		userDAO.updateAllStatus(Status.OFFLINE);
 	}
@@ -146,7 +155,7 @@ public class UserService {
 		}
 
 	}
-
+	// 친구들에게 내 상태 변경(STATUS_NOTI)을 알림. 접속 중인 친구에게만 감
 	private void notifyFriends(long me, String loginId, Status status) {
 		List<String> friends = friendDAO.findFriendLoginIds(me);
 		registry.sendToAll(friends, Command.STATUS_NOTI, new StatusNoti(loginId, status));
