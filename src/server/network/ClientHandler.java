@@ -23,8 +23,8 @@ public class ClientHandler extends Thread implements ClientSession {
 	private BufferedReader in = null;
 	private PrintWriter out = null;
 	private CommandDispatcher dispatcher = null;
-	private long userId = 0;		// 로그인 전에는 0
-	private String loginId = null;	// 로그인 전에는 null
+	private long userId = 0; // 로그인 전에는 0
+	private String loginId = null; // 로그인 전에는 null
 
 	public ClientHandler(Socket socket, CommandDispatcher dispatcher) {
 		super("client-" + socket.getInetAddress().getHostAddress()); // 로그에 보일 Thread 이름
@@ -39,7 +39,7 @@ public class ClientHandler extends Thread implements ClientSession {
 		try {
 			in = new BufferedReader(new InputStreamReader(socket.getInputStream(), Protocol.CHARSET));
 			out = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), Protocol.CHARSET), true);
-			
+
 			String line;
 
 			while (true) {
@@ -50,9 +50,8 @@ public class ClientHandler extends Thread implements ClientSession {
 					break;
 				}
 
-				log("받은 원문: " + line); // 테스트용으로 꼭 지워야 함
-
 				Message msg;
+				
 				try {
 					msg = Message.parse(line);
 				} catch (IllegalArgumentException e) {
