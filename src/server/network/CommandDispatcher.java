@@ -36,6 +36,11 @@ import server.service.MeetingService;
 import server.service.RoomService;
 import server.service.UserService;
 
+/**
+ * 받은 Message를 명령어(type)별로 알맞은 Service에 넘기고 응답을 보낸다.
+ * 로그인 확인과 실패 응답(_RESULT의 success:false 또는 ERROR)도 여기서 한 곳에서 처리한다.
+ */
+
 public class CommandDispatcher {
 	private final UserService userService;
 	private final FriendService friendService;
@@ -64,7 +69,7 @@ public class CommandDispatcher {
 		long me = handler.getUserId();
 
 		try {
-			switch (type) { // 나중에 1줄로 고치기
+			switch (type) { // 명령어별 분기. 지금 규모에서는 흐름을 따라가기 쉬운 switch 유지
 			// UserService
 			case ID_CHECK: {
 				IdCheckRequest req = (IdCheckRequest) msg.getData(); // 꺼내기
@@ -187,16 +192,16 @@ public class CommandDispatcher {
 		}
 
 	}
-
-	private Command resultTypeOf(Command type) { // switch -> try catch로 변경
+	// 요청이름_RESULT 명령어가 있으면 그것을, 없으면 null을 돌려줌 
+	private Command resultTypeOf(Command type) {
 		try {
-			return Command.valueOf(type.name() + "_RESULT"); // "SEARCH" + "_RESULT" → SEARCH_RESULT
+			return Command.valueOf(type.name() + "_RESULT"); // "JOIN" + "_RESULT" → JOIN_RESULT
 		} catch (IllegalArgumentException e) {
 			return null;
 		}
 	}
 
-	// 연결이 끊긴 경우 로그인 상태였다면 logout을 불러 OFFLINE처리, 친구 알림, 명부 해제
+	// 연결이 끊긴 경우 로그인 상태였다면 logout을 불러 명단 해제, OFFLINE 처리, 친구 알림
 	public void disconnect(ClientHandler handler) {
 		if (handler.isLoggedIn()) {
 			try {
@@ -206,7 +211,8 @@ public class CommandDispatcher {
 			}
 		}
 	}
-
+	
+	// 로그인 처리 후 결과 → 친구 목록 → 대화방 목록 순서로 보냄. 실패하면 Service가 예외를 던짐
 	private void handleLogin(ClientHandler handler, LoginRequest req) {
 		LoginInfo info = userService.login(req, handler); // 로그인 (실패면 예외)
 		handler.setLoginUser(info.getUserId(), req.getLoginId()); // 연결에 이름표 붙이기
