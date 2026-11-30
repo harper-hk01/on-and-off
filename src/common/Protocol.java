@@ -8,6 +8,7 @@ public final class Protocol {
 	private Protocol() {
 	} // 객체 생성 막기
 
+
 	// 1. 기본 통신 설정
 	public static final String HOST = "localhost"; // 테스트할 때 서버 PC의 IP로 바꿔야 함
 	public static final int PORT = 50023;
