@@ -22,7 +22,7 @@ public final class Protocol {
 	public static final int MAX_ROOM_NAME = 50;
 
 	/* 아이디는 영문/숫자만 허용 */
-	public static final String LOGIN_ID_PATTERN = "^[A-Za-z0-9]+$";
+	public static final String LOGIN_ID_PATTERN = "^[a-z0-9]+$";
 	/* 비밀번호는 숫자만 허용 */
 	public static final String PASSWORD_PATTERN = "^[0-9]+$";
 
