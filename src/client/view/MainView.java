@@ -628,11 +628,26 @@ public class MainView extends JFrame implements ActionListener {
 
 	// 수정한 프로필 정보 / 접속 상태를 컨트롤러에 전달하는 메소드
 	private void saveProfile() {
-		if (profileName.getText().isBlank()) {
+		String nickname = profileName.getText().trim();
+		String statusMessage = profileText.getText().trim();
+		
+		if (nickname.isBlank()) {
 			showMessage("닉네임을 입력해 주세요.");
 			return;
 		}
-		controller.updateProfile(profileName.getText().trim(), profileText.getText().trim());
+		
+		// 서버에서 거절되면 내 화면에만 바뀐 값이 남으므로 보내기 전에 길이를 먼저 확인
+		if (nickname.length() > Protocol.MAX_NICKNAME) {
+			showMessage("닉네임은 " + Protocol.MAX_NICKNAME + "자까지 쓸 수 있습니다.");
+			return;
+		}
+		
+		if (statusMessage.length() > Protocol.MAX_STATUS_MESSAGE) {
+			showMessage("상태 메시지는 " + Protocol.MAX_STATUS_MESSAGE + "자까지 쓸 수 있습니다.");
+			return;
+		}
+		
+		controller.updateProfile(nickname, statusMessage);
 		if (online.isSelected()) {
 			controller.changeStatus(Status.ONLINE);
 		} else if (away.isSelected()) {
