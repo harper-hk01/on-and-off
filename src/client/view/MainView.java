@@ -906,7 +906,7 @@ public class MainView extends JFrame implements ActionListener {
 		}
 
 		if (id.length() > Protocol.MAX_LOGIN_ID || !id.matches(Protocol.LOGIN_ID_PATTERN)) {
-			showMessage("아이디는 영문과 숫자만 사용해 " + Protocol.MAX_LOGIN_ID + "자 이하로 입력해 주세요.");
+			showMessage("아이디는 영문 소문자와 숫자만 사용해 " + Protocol.MAX_LOGIN_ID + "자 이하로 입력해 주세요.");
 			return false;
 		}
 

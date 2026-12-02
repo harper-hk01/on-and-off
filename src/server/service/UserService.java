@@ -77,6 +77,7 @@ public class UserService {
 	// 로그인. 비밀번호 확인 → 명단 등록 → ONLINE 저장 → 친구들에게 알림 순서로 처리
 	public LoginInfo login(LoginRequest req, ClientSession session) {
 
+		validateLoginId(req.getLoginId());
 		// 비밀번호 확인
 		String saved = userDAO.findPassword(req.getLoginId());
 		if (saved == null || !saved.equals(req.getPassword())) {
@@ -127,7 +128,7 @@ public class UserService {
 		}
 
 		if (!loginId.matches(Protocol.LOGIN_ID_PATTERN)) {
-			throw new ServiceException("아이디는 영문과 숫자만 쓸 수 있습니다.");
+			throw new ServiceException("아이디는 영문 소문자와 숫자만 쓸 수 있습니다.");
 		}
 	}
 
