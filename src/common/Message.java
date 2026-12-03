@@ -9,80 +9,75 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
-/* 네트워크로 오가는 메시지 한 줄.
-형식: {"type":"명령어","data":{...}}
-JSON 변환은 이 클래스에서만!
-*/
+/**
+ * 네트워크로 오가는 메시지 한 줄 {"type":"명령어","data":{...}}을 자바 객체로 표현한다. JSON 변환(Gson)은 이
+ * 클래스에서만 한다.
+ */
 
-public class Message { //메시지 한 줄을 표현하는 클래스
-	
-	// null 값도 "이름": null 로 보내도록 serializeNulls 옵션을 켠 Gson (모든 Message가 하나를 같이 씀)
-	private static final Gson GSON = new GsonBuilder().serializeNulls().create();
-	
-	private final Command type; // 무슨 일인지 (LOGIN, CHAT_RECV...)
-	private final Object data; // 필요한 정보 (요청/결과/알림 DTO). 없으면 null
-	
-    public Message(Command type, Object data) { // type과 data를 모두 받는 생성자
-        this.type = type; // 명령어 저장
-        this.data = data; // DTO 저장
-    }
-    
-    public Message(Command type) { // data 없는 메시지용 생성자 (예: LOGOUT)
-        this(type, null);
-    }
-    
-    // ===== 보낼 때: Message → JSON 한 줄 =====
-    public String toLine() { // 이 메시지를 네트워크로 보낼 한 줄 문자열로 만든다
-        JsonObject obj = new JsonObject(); // 바깥 껍데기 { } 를 만든다
-        obj.addProperty("type", type.name()); // "type": "LOGIN" 처럼 명령어 이름 넣기
-        if (data == null) { // 보낼 data가 없으면
-            obj.add("data", new JsonObject()); // "data": {} (빈 객체)를 넣기
-        } else { // 보낼 data가 있으면
-            obj.add("data", GSON.toJsonTree(data)); // DTO를 JSON으로 바꿔 "data": {...} 로 넣기
-        }
-        return GSON.toJson(obj); // 완성된 { "type":…, "data":… } 를 한 줄 문자열로 돌려줌
-    }
-    
-    // ===== 받을 때: JSON 한 줄 → Message =====
-    public static Message parse(String line) { // 이 메시지를 네트워크로 보낼 한 줄 문자열로 만들기
-    	try {
-        	JsonObject obj = JsonParser.parseString(line).getAsJsonObject();
-            
-            if (!obj.has("type")) {
-                throw new IllegalArgumentException("type이 없습니다: " + line);
-            }
-            
-            Command type = Command.valueOf(obj.get("type").getAsString()); // 어떤 명령어인지 알아내기
-            
-            Object data = null;
-            
-            Type dataType = type.getDataType(); // 그 명령의 data클래스 알아내기
-            JsonElement dataEl = obj.get("data"); // data부분만 꺼내기
-            
-            // data를 담을 DTO가 정해져 있고, 실제로 data가 왔을 때만 변환
-            if (dataType != null && dataEl != null && !dataEl.isJsonNull()) {
-                data = GSON.fromJson(dataEl, dataType);// {  } -> LoginRequest 같은 DTO 객체
-            }
-            
-            return new Message(type, data); // 완성된 Message 돌려주기
-        } catch (JsonParseException e) { // JSON 모양이 아님
-            throw new IllegalArgumentException("JSON 형식이 아닙니다: " + line, e);
-        } catch (IllegalStateException e) { // JSON이긴 한데 { } 가 아님
-            throw new IllegalArgumentException("메시지 형식이 아닙니다: " + line, e);
-        }
-    }
-    
-    // ===== 꺼내기 =====
-    public Command getType() { // 무슨 명령어인지 (Dispatcher·Controller의 switch에서 씀)
-        return type;
-    }
+public class Message {
+	// DTO 안의 null 필드도 빼지 않고 "이름": null 로 보내도록 설정한 Gson
+	private static final Gson GSON = new GsonBuilder().serializeNulls().create(); 
 
-    public Object getData() { // DTO (꺼낼 때 (LoginRequest) 처럼 형변환해서 씀)
-        return data;
-    }
+	private final Command type; // 무슨 요청·응답인지 (LOGIN, CHAT_RECV ...)
+	private final Object data; // 함께 보내는 내용(요청·결과·알림 DTO). 없으면 null.
 
-    @Override
-    public String toString() { // 로그 출력용. 비밀번호가 찍히지 않도록 type만 (data는 뺌)
-        return "Message[" + type + "]";
-    }
+	public Message(Command type, Object data) {
+		this.type = type;
+		this.data = data;
+	}
+
+	public Message(Command type) { // data가 없는 메시지용 (예: LOGOUT)
+		this(type, null);
+	}
+
+	// ===== 보낼 때: Message → JSON 한 줄 =====
+	public String toLine() {
+		JsonObject obj = new JsonObject();
+		obj.addProperty("type", type.name());
+		// data가 null이면 받는 쪽이 항상 같은 모양을 받도록 빈 객체 {}로 보냄
+		obj.add("data", data == null ? new JsonObject() : GSON.toJsonTree(data));
+		return GSON.toJson(obj);
+	}
+
+	// ===== 받을 때: JSON 한 줄 → Message =====
+	public static Message parse(String line) {
+		try {
+			JsonObject obj = JsonParser.parseString(line).getAsJsonObject();
+
+			if (!obj.has("type")) {
+				throw new IllegalArgumentException("type이 없습니다.");
+			}
+			// 꺼낸 type 값을 enum으로 바꿔 담음. 없는 명령어 이름이면 valueOf가 예외를 던짐
+			Command type = Command.valueOf(obj.get("type").getAsString()); 
+
+			Object data = null; // 어떤 명령어의 DTO든 다 받을 수 있는 Object 타입으로 선언
+
+			Type dataType = type.getDataType();
+			JsonElement dataEl = obj.get("data");
+
+			if (dataType != null && dataEl != null && !dataEl.isJsonNull()) {
+				data = GSON.fromJson(dataEl, dataType);
+			}
+
+			return new Message(type, data);
+		} catch (JsonParseException e) { // JSON 문법이 아니거나 data가 DTO 모양과 다름
+			throw new IllegalArgumentException("JSON 형식이 아닙니다.", e);
+		} catch (IllegalStateException e) { // JSON이지만 { } 객체가 아님 (예: 배열, 숫자)
+			throw new IllegalArgumentException("메시지 형식이 아닙니다.", e);
+		}
+	}
+
+	// ===== Message 밖에서 Message를 쓰기 위한 창구 =====
+	public Command getType() { // 무슨 명령어인지 (Dispatcher·Controller의 switch에서 씀)
+		return type;
+	}
+
+	public Object getData() { // DTO (꺼낼 때 (LoginRequest) 처럼 형변환해서 씀)
+		return data;
+	}
+
+	@Override
+	public String toString() { // 로그 출력용. 비밀번호가 찍히지 않도록 type만
+		return "Message[" + type + "]";
+	}
 }

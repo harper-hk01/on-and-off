@@ -170,7 +170,6 @@ public class ChatView extends JFrame implements ActionListener {
 		unpinButton.addActionListener(this);
 	}
 
-	// 생성자, 인자로 방 정보/컨트롤러/모델
 	public ChatView(long roomId, ChatController controller, ChatModel model) {
 		initializeUI();
 		this.roomId = roomId;
@@ -388,7 +387,7 @@ public class ChatView extends JFrame implements ActionListener {
 	public void appendMessage(MessageDTO msg) {
 		lines.addElement(messageLine(msg));
 		if (isDaily && model.getMe() != null && !model.getMe().getLoginId().equals(msg.getSenderId())) {
-			showTyping("");
+			showTyping(""); // 상대 메시지가 도착하면 입력 중 표시를 지운다.
 		}
 		scrollToLast();
 	}
