@@ -10,8 +10,8 @@ public final class Protocol {
 
 
 	// 1. 기본 통신 설정
-	public static final String HOST = "localhost"; // 테스트할 때 서버 PC의 IP로 바꿔야 함
-	public static final int PORT = 50023;
+	public static final String HOST = "kodama.proxy.rlwy.net"; // 테스트할 때 서버 PC의 IP로 바꿔야 함
+	public static final int PORT = 42177;
 	public static final String CHARSET = "UTF-8";
 
 	// 2. 입력 규칙 (화면 / 서버 모두 검사, DB 칸 크기와 같음)
