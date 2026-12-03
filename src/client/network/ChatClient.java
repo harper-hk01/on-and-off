@@ -2,6 +2,7 @@ package client.network;
 
 import java.io.IOException;
 
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 
 import client.controller.ChatController;
@@ -28,6 +29,11 @@ public class ChatClient {
 				controller.setMainView(mainView);
 				connection.setListener(controller);
 				
+				String host = JOptionPane.showInputDialog(null, "서버 IP를 입력하세요", Protocol.HOST);
+				if (host == null) {          // 취소를 누르면 종료
+				    System.exit(0);
+				}
+				host = host.isBlank() ? Protocol.HOST : host.trim();
 				
 				try {
 					// 3. 서버 접속 (connect(HOST, PORT))
